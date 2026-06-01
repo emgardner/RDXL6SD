@@ -11,6 +11,10 @@ ReadMode = Literal["input", "holding"]
 WordOrder = Literal["big", "little"]
 T = TypeVar("T")
 
+THERMOCOUPLE_CHANNEL_COUNT = 4
+RTD_CHANNEL_COUNT = 2
+RTD_CHANNEL_OFFSET = THERMOCOUPLE_CHANNEL_COUNT
+
 
 class TemperatureUnit(IntEnum):
     CELSIUS = 0
@@ -360,7 +364,7 @@ class RDXL6SD:
         )
 
     async def read_channels(self) -> list[ChannelReading]:
-        channel_count = REGISTER_BLOCKS[Register.CHANNEL_TYPE].array_size
+        channel_count = THERMOCOUPLE_CHANNEL_COUNT + RTD_CHANNEL_COUNT
         units = await self.read_units()
         channel_types = await self.read_channel_types(length=channel_count)
         unfiltered_temperature = await self.read_unfiltered_temperature(
@@ -401,10 +405,10 @@ class RDXL6SD:
                 unfiltered_temperature=unfiltered_temperature[index],
                 differential_temperature=differential_temperature[index],
                 cold_junction_temperature=_value_or_none(
-                    cold_junction_temperature, index
+                    cold_junction_temperature, _thermocouple_index(index)
                 ),
-                voltage_uv=_value_or_none(voltage_uv, index),
-                resistance_mohm=_value_or_none(resistance_mohm, index),
+                voltage_uv=_value_or_none(voltage_uv, _thermocouple_index(index)),
+                resistance_mohm=_value_or_none(resistance_mohm, _rtd_index(index)),
                 maximum_temperature=maximum_temperature[index],
                 minimum_temperature=minimum_temperature[index],
                 average_temperature=average_temperature[index],
@@ -465,7 +469,21 @@ def _resolve_block_range(
     return block.modbus_address(start), block.modbus_count_for(length)
 
 
-def _value_or_none(values: Sequence[T], index: int) -> T | None:
+def _thermocouple_index(channel_index: int) -> int | None:
+    if channel_index >= THERMOCOUPLE_CHANNEL_COUNT:
+        return None
+    return channel_index
+
+
+def _rtd_index(channel_index: int) -> int | None:
+    if channel_index < RTD_CHANNEL_OFFSET:
+        return None
+    return channel_index - RTD_CHANNEL_OFFSET
+
+
+def _value_or_none(values: Sequence[T], index: int | None) -> T | None:
+    if index is None:
+        return None
     if index >= len(values):
         return None
     return values[index]

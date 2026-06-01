@@ -157,7 +157,7 @@ class RegisterDecodeTests(unittest.TestCase):
         client = FakeClient(
             response_map(
                 (Register.UNITS, [TemperatureUnit.CELSIUS.value]),
-                (Register.CHANNEL_TYPE, [0, 1, 2, 3, 4, 5]),
+                (Register.CHANNEL_TYPE, [0, 1, 2, 3, 7, 10]),
                 (
                     Register.UNFILTERED_TEMPERATURE,
                     int32_registers(250, 260, 270, 280, 290, 300),
@@ -205,7 +205,7 @@ class RegisterDecodeTests(unittest.TestCase):
         self.assertEqual(channels[0].differential_temperature, 1.0)
         self.assertEqual(channels[0].cold_junction_temperature, 20.0)
         self.assertEqual(channels[0].voltage_uv, 1000)
-        self.assertEqual(channels[0].resistance_mohm, 5000)
+        self.assertIsNone(channels[0].resistance_mohm)
         self.assertEqual(channels[0].maximum_temperature, 30.0)
         self.assertEqual(channels[0].minimum_temperature, 10.0)
         self.assertEqual(channels[0].average_temperature, 20.0)
@@ -213,11 +213,21 @@ class RegisterDecodeTests(unittest.TestCase):
         self.assertFalse(channels[0].alarm_1_status)
         self.assertTrue(channels[0].alarm_2_status)
 
+        self.assertEqual(channels[3].channel, 4)
+        self.assertEqual(channels[3].cold_junction_temperature, 20.3)
+        self.assertEqual(channels[3].voltage_uv, 4000)
+        self.assertIsNone(channels[3].resistance_mohm)
+
         self.assertEqual(channels[4].channel, 5)
+        self.assertEqual(channels[4].channel_type, ChannelType.PT100_2_WIRE)
         self.assertIsNone(channels[4].cold_junction_temperature)
         self.assertIsNone(channels[4].voltage_uv)
-        self.assertIsNone(channels[4].resistance_mohm)
-        self.assertEqual(channels[5].channel_type, ChannelType.TYPE_R)
+        self.assertEqual(channels[4].resistance_mohm, 5000)
+        self.assertEqual(channels[5].channel, 6)
+        self.assertEqual(channels[5].channel_type, ChannelType.PT1000_2_WIRE)
+        self.assertIsNone(channels[5].cold_junction_temperature)
+        self.assertIsNone(channels[5].voltage_uv)
+        self.assertEqual(channels[5].resistance_mohm, 6000)
         self.assertTrue(all(call[2] == 1 for call in client.calls))
 
 
