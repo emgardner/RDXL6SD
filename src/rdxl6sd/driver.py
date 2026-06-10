@@ -185,7 +185,7 @@ class RDXL6SD:
         baudrate: int = 57600,
         timeout: float = 1.0,
         read_mode: ReadMode = "input",
-        word_order: WordOrder = "big",
+        word_order: WordOrder = "little",
         client: Any | None = None,
     ) -> None:
         self._port = port
@@ -420,8 +420,6 @@ class RDXL6SD:
         ]
 
     async def _read_registers(self, address: int, *, count: int) -> tuple[int, ...]:
-        # The USB adapter only supports single-register reads, so wider values
-        # are assembled from adjacent one-register requests.
         values = []
         for offset in range(count):
             values.append(await self._read_register(address + offset))
